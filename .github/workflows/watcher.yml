@@ -2,8 +2,12 @@ name: GovJobWala Python Watcher
 
 on:
   schedule:
-    - cron: '*/20 * * * *'
+    - cron: '7,27,47 * * * *'
   workflow_dispatch:
+
+concurrency:
+  group: govjobwala-watcher-scan
+  cancel-in-progress: false
 
 permissions:
   contents: write
