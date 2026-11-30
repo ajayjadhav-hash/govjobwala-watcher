@@ -1,0 +1,38 @@
+name: GovJobWala Python Watcher
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run 100-board parallel scanner
+        env:
+          SHEET_CSV_URL: ${{ secrets.SHEET_CSV_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python watcher.py
+
+      - name: Save updated seen links
+        run: |
+          git config user.name "GovJobWala Bot"
+          git config user.email "bot@govjobwala.com"
+          git add seen_state.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update seen notices" && git pull --rebase && git push)
