@@ -1,0 +1,40 @@
+name: Test Telegram Connection
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-message:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send manual test message to Telegram
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 -c '
+          import os, urllib.request, urllib.parse, json
+
+          token = os.environ.get("BOT_TOKEN", "").strip()
+          chat_id = os.environ.get("CHAT_ID", "").strip()
+
+          print("Chat ID length:", len(chat_id), "| Starts with:", chat_id[:4] if chat_id else "EMPTY")
+
+          # 1. Check which bot this token belongs to
+          me = json.loads(urllib.request.urlopen(f"https://api.telegram.org/bot{token}/getMe").read())
+          print("Connected Bot Username: @" + me["result"]["username"])
+
+          # 2. Send a manual test message to the group
+          data = urllib.parse.urlencode({
+              "chat_id": chat_id,
+              "text": "Test message from GovJobWala GitHub repo! Connection is working."
+          }).encode()
+
+          try:
+              res = urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data)
+              print("SUCCESS:", res.read().decode())
+          except urllib.error.HTTPError as e:
+              err = e.read().decode()
+              print("FAILED:", err)
+              raise SystemExit(1)
+          '
